@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: hdfs_db
+    volumes:
+      - hdfs_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db/hdfs_db
+      - HUGGINGFACE_API_KEY=${HUGGINGFACE_API_KEY}
+      - ML_DIR=/ml
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - ../ML:/ml
+    depends_on:
+      - db
+      - redis
+
+volumes:
+  hdfs_postgres_data:
